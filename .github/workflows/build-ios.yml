@@ -1,0 +1,43 @@
+name: Build unsigned iPhone IPA
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: Mizan-P3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Unpack approved source
+        working-directory: .
+        run: unzip -q Mizan-P3-Prototype.zip
+      - name: Test decoder
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror App/P3Frame.c Tests/frames.c -o "$RUNNER_TEMP/test-frames"
+          "$RUNNER_TEMP/test-frames"
+      - name: Build for iPhone
+        run: |
+          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodegen generate
+          xcodebuild -project MizanP3.xcodeproj -scheme MizanP3 -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/mizan-derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package and check the IPA
+        run: |
+          app="$RUNNER_TEMP/mizan-derived/Build/Products/Release-iphoneos/MizanP3.app"
+          test -f "$app/MizanP3"
+          lipo -verify_arch arm64 "$app/MizanP3"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist"
+          mkdir -p Payload
+          ditto "$app" Payload/MizanP3.app
+          zip -qry -y "$GITHUB_WORKSPACE/Mizan-P3-unsigned.ipa" Payload
+          unzip -tq "$GITHUB_WORKSPACE/Mizan-P3-unsigned.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mizan-P3-unsigned
+          path: Mizan-P3-unsigned.ipa
+          retention-days: 3
+          if-no-files-found: error
