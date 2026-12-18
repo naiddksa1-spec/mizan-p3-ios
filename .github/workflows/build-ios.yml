@@ -1,4 +1,4 @@
-name: Build unsigned iPhone IPA
+name: Build iOS 16 unsigned IPA
 on: workflow_dispatch
 permissions:
   contents: read
@@ -8,14 +8,14 @@ jobs:
     timeout-minutes: 12
     defaults:
       run:
-        working-directory: Mizan-P3
+        working-directory: mizan-v16
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Unpack approved source
         working-directory: .
-        run: unzip -q Mizan-P3-Prototype.zip
+        run: unzip -q Mizan-P3-iOS16-Source.zip
       - name: Test decoder
         run: |
           cc -std=c11 -Wall -Wextra -Werror App/P3Frame.c Tests/frames.c -o "$RUNNER_TEMP/test-frames"
@@ -29,15 +29,16 @@ jobs:
         run: |
           app="$RUNNER_TEMP/mizan-derived/Build/Products/Release-iphoneos/MizanP3.app"
           test -f "$app/MizanP3"
+          test "$(/usr/libexec/PlistBuddy -c 'Print MinimumOSVersion' "$app/Info.plist")" = 16.0
           lipo -archs "$app/MizanP3" | grep -qw arm64
           /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist"
           mkdir -p Payload
           ditto "$app" Payload/MizanP3.app
-          zip -qry -y "$GITHUB_WORKSPACE/Mizan-P3-unsigned.ipa" Payload
-          unzip -tq "$GITHUB_WORKSPACE/Mizan-P3-unsigned.ipa"
+          zip -qry -y "$GITHUB_WORKSPACE/Mizan-P3-iOS16-unsigned.ipa" Payload
+          unzip -tq "$GITHUB_WORKSPACE/Mizan-P3-iOS16-unsigned.ipa"
       - uses: actions/upload-artifact@v4
         with:
-          name: Mizan-P3-unsigned
-          path: Mizan-P3-unsigned.ipa
+          name: Mizan-P3-iOS16-unsigned
+          path: Mizan-P3-iOS16-unsigned.ipa
           retention-days: 3
           if-no-files-found: error
