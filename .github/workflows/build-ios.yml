@@ -29,7 +29,7 @@ jobs:
         run: |
           app="$RUNNER_TEMP/mizan-derived/Build/Products/Release-iphoneos/MizanP3.app"
           test -f "$app/MizanP3"
-          lipo -verify_arch arm64 "$app/MizanP3"
+          lipo -archs "$app/MizanP3" | grep -qw arm64
           /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist"
           mkdir -p Payload
           ditto "$app" Payload/MizanP3.app
